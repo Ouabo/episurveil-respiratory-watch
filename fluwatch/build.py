@@ -33,6 +33,13 @@ def _add_calendar(d: pd.DataFrame) -> pd.DataFrame:
 def build_europe() -> pd.DataFrame:
     d = pd.read_csv(RAW / "ecdc_iliari.csv")
     d = d[d["age"] == "total"].copy()
+    # ECDC's file sometimes holds the same country/week/indicator twice (seen Dec 2026, mostly identical rows,
+    # a few small revisions). Keep one value per key: the mean of the duplicates.
+    key = ["countryname", "yearweek", "indicator"]
+    n_conflict = int((d.groupby(key)["value"].nunique() > 1).sum())
+    if n_conflict:
+        print(f"warning: ECDC file has {n_conflict} country-week values reported twice with different numbers; using the mean")
+    d = d.groupby(key, as_index=False)["value"].mean()
     d["date"] = week_to_date(d["yearweek"])
     d = _add_calendar(d)
     cur = d["season"].max()

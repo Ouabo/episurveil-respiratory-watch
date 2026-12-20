@@ -88,7 +88,7 @@ def weekly_status(df: pd.DataFrame, place_col: str, value_col: str = "value",
     newest = df.dropna(subset=[value_col])["date"].max()
     out = []
     for place, g in df.groupby(place_col):
-        g = g.dropna(subset=[value_col]).sort_values("date")
+        g = g.dropna(subset=[value_col]).sort_values("date").drop_duplicates("date", keep="last")
         if g.empty:
             continue
         g = g.assign(season=season_of(g["date"]).values, sweek=season_week(g["date"]).values)
